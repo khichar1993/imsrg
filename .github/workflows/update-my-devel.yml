@@ -1,0 +1,32 @@
+
+name: Automatically Update my_devel
+
+on:
+  schedule:
+    - cron: "10 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-my-devel:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout my_devel
+        uses: actions/checkout@v4
+        with:
+          ref: my_devel
+          fetch-depth: 0
+
+      - name: Merge devel into my_devel
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git fetch origin devel
+
+          git merge --no-edit origin/devel
+
+          git push origin HEAD:my_devel
