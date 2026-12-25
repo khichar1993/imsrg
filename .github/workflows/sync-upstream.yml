@@ -1,0 +1,28 @@
+
+name: Automatically Sync Ragnar IMSRG++
+
+on:
+  schedule:
+    - cron: "17 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-devel:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout original devel branch
+        uses: actions/checkout@v4
+        with:
+          ref: devel
+          fetch-depth: 0
+
+      - name: Fetch and synchronize Ragnar devel
+        run: |
+          git remote add upstream https://github.com/ragnarstroberg/imsrg.git
+          git fetch upstream devel
+          git merge --ff-only FETCH_HEAD
+          git push origin HEAD:devel
