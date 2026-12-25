@@ -232,7 +232,7 @@ int main(int argc, char** argv)
       // now make sure the files exist before we add them to the list.
 
 //     if( not std::ifstream(f2name).good() )
-     if( not std::ifstream(opff.file2name).good() )
+     if( opff.file2name!="" and not std::ifstream(opff.file2name).good() )
      {
 //       std::cout << "trouble reading " << f2name << " exiting. " << std::endl;
        std::cout << "trouble reading " << opff.file2name << " exiting. " << std::endl;
@@ -804,6 +804,11 @@ int main(int argc, char** argv)
           op.TwoBody = optmp.TwoBody;
         }
         if ( opff.r>2 and opff.file3name != "")  rw.Read_Darmstadt_3body( opff.file3name, op,  file3e1max,file3e2max,file3e3max);
+        if ( opff.r>2 and opff.file3name.find("NO2B")!=std::string::npos){
+          std::cout << opff.file3name << std::endl;
+          op.ThreeBody.SetMode("no2b");
+          op.ThreeBody.ReadFile( {opff.file3name}, {file3e1max, file3e2max, file3e3max, file3e1max} );
+        }
       }
       ops.push_back( op );
       opnames.push_back( opff.opname );
@@ -1430,7 +1435,12 @@ int main(int argc, char** argv)
             Operator optmp = rw.ReadOperator2b_Miyagi(opff.file2name, modelspace);
             op.TwoBody = optmp.TwoBody;
           }
-          if ( opff.r>2 and opff.file3name != "")  rw.Read_Darmstadt_3body( opff.file3name, op,  file3e1max,file3e2max,file3e3max);
+          if ( opff.r>2 and opff.file3name != "" and opff.file3name.find("NO2B")==std::string::npos)  rw.Read_Darmstadt_3body( opff.file3name, op,  file3e1max,file3e2max,file3e3max);
+          if ( opff.r>2 and opff.file3name.find("NO2B") !=std::string::npos){
+            std::cout << opff.file3name << std::endl;
+            op.ThreeBody.SetMode("no2b");
+            op.ThreeBody.ReadFile( {opff.file3name}, {file3e1max, file3e2max, file3e3max, file3e1max});
+          }
         }
         count_from_file++;
         opname = opff.opname; // Get rid of the _FROMFILE bit.
@@ -1440,8 +1450,6 @@ int main(int argc, char** argv)
          op = imsrg_util::OperatorFromString( modelspace, opname );
       }
 //      Operator op = imsrg_util::OperatorFromString( modelspace, opname );
-
-
 
       // Added by Antoine Belley
       if (write_HO_ops)
@@ -1477,11 +1485,53 @@ int main(int argc, char** argv)
       }
       else if ( basis == "HF")
       {
+        if (((op.GetJRank()+op.GetTRank()+op.GetParity())<1) and (op.GetNumberLegs()%2==0) and op.GetParticleRank()==3){
+          hf.Hbare = op;
+          hf.KE = op.OneBody;
+          hf.BuildMonopoleV();
+          hf.Vmon3_keys.clear();
+          hf.BuildMonopoleV3();
+          hf.UpdateF();
+          hf.CalcEHF();
+
+          op = hf.GetNormalOrderedH(2);
+
+          hf.Hbare = Hbare;
+          hf.KE = Hbare.OneBody;
+          hf.BuildMonopoleV();
+          hf.Vmon3_keys.clear();
+          hf.BuildMonopoleV3();
+          hf.UpdateF();
+          hf.CalcEHF();
+        }
+        else{
         op = hf.TransformToHFBasis(op).DoNormalOrdering();
-      }
+        }
+      }  
       else if ( basis == "NAT")
       {
+        if (((op.GetJRank()+op.GetTRank()+op.GetParity())<1) and (op.GetNumberLegs()%2==0) and op.GetParticleRank()==3){
+          hf.Hbare = op;
+          hf.KE = op.OneBody;
+          hf.BuildMonopoleV();
+          hf.Vmon3_keys.clear();
+          hf.BuildMonopoleV3();
+          hf.UpdateF();
+          hf.CalcEHF();
+
+          op = hf.GetNormalOrderedHNAT(2);
+
+          hf.Hbare = Hbare;
+          hf.KE = Hbare.OneBody;
+          hf.BuildMonopoleV();
+          hf.Vmon3_keys.clear();
+          hf.BuildMonopoleV3();
+          hf.UpdateF();
+          hf.CalcEHF();
+        }
+        else{
         op = hf.TransformHOToNATBasis(op).DoNormalOrdering();
+        }
       }
 
       
